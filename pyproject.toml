@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plantpulse"
+version = "0.1.0"
+description = "Industrial SCADA / HMI simulator with an ISA-18.2 alarm manager and a SQLite time-series historian"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Ilya Sukhanov" }]
+keywords = ["scada", "hmi", "plc", "historian", "isa-18.2", "isa-101", "modbus", "mqtt"]
+dependencies = [
+    "fastapi>=0.110",
+    "pydantic>=2.5",
+    "uvicorn[standard]>=0.27",
+]
+
+[project.optional-dependencies]
+mqtt = ["paho-mqtt>=2.0"]
+dev = ["pytest>=8.0", "httpx>=0.27", "ruff>=0.4"]
+
+[project.scripts]
+plantpulse = "plantpulse.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["plantpulse*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["UP006", "UP007", "UP035", "UP045"]
