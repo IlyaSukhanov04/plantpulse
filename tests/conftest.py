@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 
+from plantpulse.api import create_app
 from plantpulse.config import Settings
 from plantpulse.sim.faults import FaultManager
 from plantpulse.sim.plc import PLC
@@ -59,3 +61,14 @@ def station(settings):
     advance(station, 1)
     yield station
     station.close()
+
+
+@pytest.fixture
+def client(settings):
+    app = create_app(settings, run_loop=False)
+    station = app.state.station
+    station.clock = Clock()
+    with TestClient(app) as client:
+        advance(station, 1)
+        client.station = station
+        yield client
