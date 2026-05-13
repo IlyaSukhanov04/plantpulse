@@ -62,6 +62,11 @@ class MqttBridge:
             log.info("MQTT connected to %s:%s", settings.mqtt_host, settings.mqtt_port)
             client.subscribe(f"{bridge.root}/cmd/+", qos=1)
             client.publish(f"{bridge.root}/status", "online", qos=1, retain=True)
+            bridge.republish_all()
+
+        def on_subscribe(_client, _userdata, _mid, reason_codes, _properties) -> None:
+            if any(code.is_failure for code in reason_codes):
+                log.error("broker refused the command subscription; check its ACL")
 
         def on_message(_client, _userdata, message) -> None:
             # A retained command would be replayed on every reconnect.
@@ -71,6 +76,7 @@ class MqttBridge:
             bridge.handle_command(message.topic, message.payload)
 
         client.on_connect = on_connect
+        client.on_subscribe = on_subscribe
         client.on_message = on_message
         client.connect_async(settings.mqtt_host, settings.mqtt_port)
         client.loop_start()
@@ -88,6 +94,14 @@ class MqttBridge:
         while True:
             self.publish_changes()
             await asyncio.sleep(PUBLISH_INTERVAL_S)
+
+    def republish_all(self) -> None:
+        """Send every tag again on the next pass.
+
+        Needed after each connect: messages published while the link was down
+        are lost, and a tag that never changes would not be sent a second time.
+        """
+        self._published = {}
 
     def publish_changes(self) -> int:
         """Report by exception: only tags that moved past their deadband."""

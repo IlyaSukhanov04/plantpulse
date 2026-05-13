@@ -44,6 +44,13 @@ def test_publishes_every_tag_once_then_only_changes(station, broker, bridge):
     assert f"{ROOT}/tags/LINE_PRESSURE_SP" in [topic for topic, _, _ in broker.take()]
 
 
+def test_reconnect_republishes_tags_that_did_not_change(station, broker, bridge):
+    bridge.publish_changes()
+    broker.take()
+    bridge.republish_all()
+    assert bridge.publish_changes() == len(station.tags.definitions)
+
+
 def test_command_writes_the_tag_and_is_audited_as_mqtt(station, broker, bridge):
     payload = json.dumps({"value": 600, "operator": "scada-2"}).encode()
     assert bridge.handle_command(f"{ROOT}/cmd/LINE_PRESSURE_SP", payload)
