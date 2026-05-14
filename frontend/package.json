@@ -11,6 +11,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
