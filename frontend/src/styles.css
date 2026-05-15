@@ -1,0 +1,975 @@
+/*
+ * ISA-101 high-performance HMI palette. Everything in its normal state is grey.
+ * The four alarm colours are reserved for abnormal conditions and appear nowhere else.
+ */
+:root {
+  --bg: #1f252a;
+  --panel: #272e34;
+  --raised: #333c44;
+  --edge: #414c55;
+  --pipe: #64727d;
+  --muted: #9aa7b1;
+  --text: #ccd4da;
+  --bright: #f0f3f5;
+  --fill: #55707f;
+
+  --critical: #ff5252;
+  --high: #ff9d3d;
+  --medium: #f0d648;
+  --low: #c79bf2;
+
+  color-scheme: dark;
+  font: 14px/1.35 "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  padding: 4px 10px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--muted);
+  color: var(--bright);
+}
+
+button[aria-pressed="true"],
+button[aria-selected="true"],
+button.primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+button[aria-pressed="true"]:hover:not(:disabled),
+button[aria-selected="true"]:hover:not(:disabled),
+button.primary:hover:not(:disabled) {
+  background: var(--bright);
+  color: var(--bg);
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.danger {
+  background: var(--critical);
+  border-color: var(--critical);
+  color: #1b0505;
+}
+
+input,
+select {
+  background: var(--bg);
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--medium);
+}
+
+input[type="range"] {
+  padding: 0;
+  accent-color: var(--muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--bright);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.error {
+  color: var(--medium);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* -- layout --------------------------------------------------------------- */
+
+.app {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 330px;
+  grid-template-rows: minmax(430px, 1fr) 316px;
+  grid-template-areas:
+    "mimic mimic controls"
+    "trend alarms alarms";
+  gap: 8px;
+  padding: 8px;
+  min-height: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mimic {
+  grid-area: mimic;
+}
+.controls {
+  grid-area: controls;
+}
+.trend {
+  grid-area: trend;
+}
+.alarms {
+  grid-area: alarms;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+/* -- header and banner ---------------------------------------------------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 7px 14px;
+  background: var(--panel);
+}
+
+.header h1 {
+  color: var(--bright);
+  font-size: 17px;
+  margin-right: auto;
+}
+
+.header h1 span {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 8px;
+}
+
+.link-live {
+  color: var(--muted);
+}
+
+.link-lost {
+  color: var(--medium);
+  font-weight: 600;
+}
+
+.clock {
+  font-size: 16px;
+  color: var(--bright);
+}
+
+.operator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.operator input {
+  width: 90px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 46px;
+  padding: 6px 14px;
+  border-block: 2px solid var(--edge);
+}
+
+.banner-critical {
+  border-color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 22%, var(--bg));
+}
+.banner-high {
+  border-color: var(--high);
+  background: color-mix(in srgb, var(--high) 16%, var(--bg));
+}
+.banner-medium {
+  border-color: var(--medium);
+}
+.banner-low {
+  border-color: var(--low);
+}
+
+.banner-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-right: auto;
+}
+
+.banner-top strong {
+  color: var(--bright);
+  font-size: 17px;
+}
+
+.banner-top.quiet,
+.tag {
+  color: var(--muted);
+}
+
+.counts {
+  display: flex;
+  gap: 14px;
+  list-style: none;
+}
+
+.counts li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bright);
+}
+
+.counts .zero {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+/* -- alarm priority ------------------------------------------------------- */
+
+.priority {
+  flex: none;
+  vertical-align: middle;
+}
+
+.priority text {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #14181b;
+}
+
+.priority-critical {
+  color: var(--critical);
+}
+.priority-high {
+  color: var(--high);
+}
+.priority-medium {
+  color: var(--medium);
+}
+.priority-low {
+  color: var(--low);
+}
+
+.priority path {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.priority.cleared path {
+  fill: transparent;
+}
+
+.priority.cleared text {
+  fill: currentColor;
+}
+
+.flashing {
+  animation: flash 1s steps(1) infinite;
+}
+
+@keyframes flash {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* -- mimic ---------------------------------------------------------------- */
+
+.mimic svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Lost link: dim the picture so nobody mistakes the last values for live ones. */
+.mimic[data-stale="true"] {
+  opacity: 0.4;
+}
+
+.mimic text {
+  fill: var(--muted);
+  font-size: 13px;
+}
+
+.pipe path {
+  fill: none;
+  stroke: var(--pipe);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.pipe .flow {
+  stroke: #a9b6bf;
+  stroke-width: 2;
+  stroke-dasharray: 6 12;
+}
+
+.pipe .flow.none {
+  stroke: none;
+}
+
+.signal {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 3 4;
+}
+
+.equipment .body {
+  fill: var(--bg);
+  stroke: #8b99a3;
+  stroke-width: 2;
+}
+
+/* Running or open equipment is filled light; stopped or closed is dark. */
+.equipment .body.on {
+  fill: #7d8b95;
+}
+
+.equipment .stem {
+  stroke: #8b99a3;
+  stroke-width: 2;
+}
+
+.equipment .fill {
+  fill: var(--fill);
+}
+
+.equipment .setpoint {
+  fill: var(--bright);
+}
+
+.impeller path {
+  fill: none;
+  stroke: #8b99a3;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.impeller[data-running="true"] path {
+  stroke: var(--bg);
+}
+
+.mimic .name {
+  fill: var(--text);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.mimic .start {
+  text-anchor: start;
+}
+
+.mimic .end {
+  text-anchor: end;
+}
+
+.bubble {
+  cursor: pointer;
+}
+
+.bubble circle {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.bubble path {
+  stroke: var(--muted);
+}
+
+.bubble text {
+  text-anchor: middle;
+  font-size: 12px;
+  fill: var(--text);
+}
+
+.bubble:hover circle,
+.bubble.selected circle {
+  stroke: var(--bright);
+  stroke-width: 2.5;
+}
+
+.readout .value {
+  fill: var(--bright);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.readout .unit {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.mark {
+  fill: var(--bg);
+  stroke-width: 2;
+}
+
+.mark-critical {
+  stroke: var(--critical);
+}
+.mark-high {
+  stroke: var(--high);
+}
+.mark-medium {
+  stroke: var(--medium);
+}
+.mark-low {
+  stroke: var(--low);
+}
+
+.limit {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.limit-critical {
+  stroke: var(--critical);
+}
+.limit-high {
+  stroke: var(--high);
+}
+.limit-medium {
+  stroke: var(--medium);
+}
+.limit-low {
+  stroke: var(--low);
+}
+
+.mimic .esd-mark {
+  fill: var(--critical);
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* -- controllers ---------------------------------------------------------- */
+
+.controls {
+  overflow-y: auto;
+}
+
+.loop,
+.esd {
+  border-bottom: 1px solid var(--edge);
+}
+
+.loop h2 button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.loop-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--bright);
+}
+
+.loop-summary b {
+  width: 58px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Manual is a deviation from normal operation, so it stands out without using alarm colour. */
+.loop-summary b.manual {
+  background: var(--bright);
+  color: var(--bg);
+  text-align: center;
+  border-radius: 2px;
+}
+
+.faceplate {
+  display: grid;
+  gap: 10px;
+  padding: 2px 12px 14px;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: 22px 1fr 82px;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.bar svg {
+  width: 100%;
+  height: 16px;
+}
+
+.bar-track {
+  fill: var(--bg);
+}
+
+.bar-value {
+  fill: var(--fill);
+}
+
+.bar-setpoint {
+  stroke: var(--bright);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.bar-number {
+  text-align: right;
+  color: var(--text);
+}
+
+.mode,
+.segmented {
+  display: flex;
+}
+
+.mode button {
+  flex: 1;
+}
+
+.mode button + button,
+.segmented button + button {
+  border-left: 0;
+}
+
+.mode button:first-child,
+.segmented button:first-child {
+  border-radius: 3px 0 0 3px;
+}
+
+.mode button:last-child,
+.segmented button:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+.segmented button:not(:first-child, :last-child) {
+  border-radius: 0;
+}
+
+.write {
+  display: flex;
+  gap: 8px;
+}
+
+.write label {
+  display: grid;
+  grid-template-columns: 62px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  color: var(--muted);
+}
+
+.write input {
+  width: 100%;
+  min-width: 0;
+}
+
+.esd {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 0;
+}
+
+.esd h2 {
+  display: flex;
+  justify-content: space-between;
+}
+
+.esd h2 span {
+  color: var(--muted);
+}
+
+.esd.tripped {
+  box-shadow: inset 0 0 0 2px var(--critical);
+}
+
+.esd.tripped h2 span {
+  color: var(--critical);
+}
+
+/* -- trend ---------------------------------------------------------------- */
+
+.trend {
+  display: flex;
+  flex-direction: column;
+}
+
+.lanes {
+  padding: 0 10px;
+  min-width: 0;
+}
+
+.lane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.lane-head select {
+  background: none;
+  border-color: transparent;
+  padding: 0;
+  max-width: 60%;
+}
+
+.lane-head select:hover {
+  border-color: var(--edge);
+}
+
+.lane-head option {
+  background: var(--panel);
+}
+
+.lane-value {
+  color: var(--muted);
+}
+
+.lane-value b {
+  color: var(--bright);
+  font-weight: 600;
+}
+
+.lanes svg {
+  display: block;
+}
+
+.plot {
+  fill: var(--bg);
+}
+
+.lanes text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.axis {
+  text-anchor: end;
+}
+
+.time-axis text {
+  text-anchor: middle;
+}
+
+.lanes .limit {
+  stroke-dasharray: 5 4;
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke: #dbe3e8;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.band {
+  fill: #dbe3e8;
+  opacity: 0.18;
+}
+
+.cursor {
+  stroke: var(--muted);
+}
+
+/* -- alarm table and logs ------------------------------------------------- */
+
+.alarms {
+  display: flex;
+  flex-direction: column;
+}
+
+.alarms .panel-head {
+  gap: 4px;
+}
+
+.table-scroll {
+  flex: 1;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--raised);
+}
+
+.number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.unack td {
+  color: var(--bright);
+  font-weight: 500;
+}
+
+.unack small {
+  font-weight: 400;
+}
+
+td input {
+  width: 84px;
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions button + button {
+  margin-left: 6px;
+}
+
+.form-row td {
+  background: var(--raised);
+}
+
+.action-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.action-form p {
+  flex-basis: 100%;
+}
+
+.action-form label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-form label:first-of-type {
+  flex: 1 1 220px;
+}
+
+.action-form input {
+  flex: 1;
+}
+
+.action-form button:not(.primary) {
+  background: none;
+}
+
+.empty {
+  padding: 18px 12px;
+  color: var(--muted);
+}
+
+/* -- fault drawer --------------------------------------------------------- */
+
+.drawer {
+  grid-area: controls;
+  overflow-y: auto;
+  contain: size; /* scroll inside the column instead of stretching the row */
+  animation: slide-in 160ms ease-out;
+}
+
+.drawer .panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.fault {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--edge);
+}
+
+.fault p {
+  color: var(--muted);
+}
+
+.fault.active {
+  background: var(--raised);
+}
+
+.fault label {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.fault label select {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.fault output {
+  width: 44px;
+  text-align: right;
+}
+
+.fault progress {
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  background: var(--bg);
+}
+
+.fault progress::-webkit-progress-bar {
+  background: var(--bg);
+}
+
+.fault progress::-webkit-progress-value {
+  background: var(--text);
+}
+
+.fault progress::-moz-progress-bar {
+  background: var(--text);
+}
+
+.fault-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* -- narrower screens ----------------------------------------------------- */
+
+@media (max-width: 1150px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "mimic" "controls" "alarms" "trend";
+  }
+
+  .mimic {
+    overflow-x: auto;
+  }
+
+  .drawer {
+    contain: none;
+  }
+
+  .mimic svg {
+    min-width: 720px;
+    height: auto;
+  }
+
+  .alarms {
+    max-height: 420px;
+  }
+
+  .header,
+  .banner {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashing,
+  .drawer {
+    animation: none;
+  }
+}
