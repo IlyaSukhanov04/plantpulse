@@ -12,7 +12,12 @@ _ESD = "ESD_INTERLOCK"
 
 
 def default_alarms() -> List[AlarmConfig]:
-    """A fresh list every call, because the engine edits configurations in place."""
+    """A fresh list every call, because the engine edits configurations in place.
+
+    Low pressure and low flow have long on-delays, in line with the 15 s that
+    EEMUA 191 suggests for such signals. P-A needs about ten seconds to come up
+    to speed, and a normal restart must not raise alarms.
+    """
     return [
         AlarmConfig(
             _ESD,
@@ -50,7 +55,7 @@ def default_alarms() -> List[AlarmConfig]:
             "Line pressure low",
             "Check P-A for cavitation or a seal leak.",
             deadband=15,
-            on_delay=3,
+            on_delay=15,
             suppress_when=_ESD,
         ),
         AlarmConfig(
@@ -61,7 +66,7 @@ def default_alarms() -> List[AlarmConfig]:
             "Line pressure low-low",
             "Suspect a line break or a lost pump. Prepare to shut in.",
             deadband=15,
-            on_delay=3,
+            on_delay=15,
             suppress_when=_ESD,
         ),
         AlarmConfig(
@@ -142,7 +147,7 @@ def default_alarms() -> List[AlarmConfig]:
             "Export flow low",
             "Check line pressure and pump speed.",
             deadband=40,
-            on_delay=5,
+            on_delay=15,
             suppress_when=_ESD,
         ),
         AlarmConfig(

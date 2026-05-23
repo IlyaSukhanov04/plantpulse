@@ -165,8 +165,11 @@ main {
   min-height: 0;
 }
 
+/* The drawing fits its row. Without containment its aspect ratio would set the
+   row height and push the page past the screen. */
 .mimic {
   grid-area: mimic;
+  contain: size;
 }
 .controls {
   grid-area: controls;
@@ -944,6 +947,7 @@ td input {
   }
 
   .mimic {
+    contain: none;
     overflow-x: auto;
   }
 

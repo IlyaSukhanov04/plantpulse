@@ -90,7 +90,7 @@ def _build_loops() -> List[Loop]:
             sp_tag="LINE_PRESSURE_SP",
             op_tag="PUMP_A_RPM_CMD",
             mode_tag="PIC_201_MODE",
-            pid=PID(kp=0.9, ti=4, out_min=800, out_max=3600),
+            pid=PID(kp=3, ti=4, out_min=800, out_max=3600),
             setpoint=620.0,
             output=PUMP_RATED_RPM,
         ),

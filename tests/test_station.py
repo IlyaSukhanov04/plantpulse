@@ -37,6 +37,17 @@ def test_esd_does_not_flood_the_alarm_list(station):
     assert station.alarm_view("FLOW_RATE_LPM.LO")["suppressed"]
 
 
+def test_restart_after_an_esd_is_quiet(station):
+    advance(station, 60)
+    station.trip_esd("OP1")
+    advance(station, 60)
+    station.acknowledge_all("OP1")
+    station.reset_esd("OP1")
+    advance(station, 120)
+    assert station.alarm_list(annunciated_only=True) == []
+    assert station.tags.value("LINE_PRESSURE_KPA") == pytest.approx(620, abs=25)
+
+
 def test_writes_are_audited_and_rejected_writes_are_not(station):
     station.write_tag("LINE_PRESSURE_SP", 650, "OP2", note="ramping up")
     with pytest.raises(WriteRejected):
